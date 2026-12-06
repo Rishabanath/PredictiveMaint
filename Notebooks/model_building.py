@@ -505,9 +505,13 @@ with mlflow.start_run(
     )
 
     mlflow.sklearn.log_model(
-        best_model,
-        artifact_path="model"
-    )
+    best_model,
+    artifact_path="model",
+    skops_trusted_types=[
+        "xgboost.core.Booster",
+        "xgboost.sklearn.XGBClassifier"
+    ]
+)
 
 # --------------------------------------------------
 # 11. Display final results
