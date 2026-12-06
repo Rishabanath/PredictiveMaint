@@ -17,8 +17,8 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 df = pd.read_csv(DATA_PATH)
 
 print("Dataset shape:", df.shape)
-# Clip lubricant oil temperature at 96
-df["lub oil temp"] = df["lub oil temp"].clip(upper=96)
+# Clip Coolant temperature at 96
+df["Coolant temp"] = df["Coolant temp"].clip(upper=96)
 
 
 if df.isnull().sum().any():
