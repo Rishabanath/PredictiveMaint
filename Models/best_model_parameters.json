@@ -1,0 +1,11 @@
+{
+    "best_algorithm": "XGBoost",
+    "best_cv_f1_score": 0.6146398652926863,
+    "best_parameters": {
+        "classifier__learning_rate": 0.1,
+        "classifier__max_depth": 3,
+        "classifier__n_estimators": 200
+    },
+    "classification_threshold": 0.6,
+    "threshold_selection_method": "Training set 5-fold out-of-fold predictions; highest macro F1"
+}

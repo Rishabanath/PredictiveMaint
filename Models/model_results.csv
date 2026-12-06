@@ -1,0 +1,6 @@
+Algorithm,Best_CV_F1,Test_Accuracy,Test_Precision,Test_Recall,Test_F1,Training_Time_Seconds,Best_Parameters
+XGBoost,0.6146398652926863,0.6657281801894036,0.6964346349745331,0.8327243199350386,0.7585059171597633,10.459834575653076,"{'classifier__learning_rate': 0.1, 'classifier__max_depth': 3, 'classifier__n_estimators': 200}"
+AdaBoost,0.6143629463097178,0.6524187356027643,0.6867184859749915,0.8250101502233049,0.749538915529325,604.9821560382843,"{'classifier__estimator__max_depth': 3, 'classifier__learning_rate': 0.5, 'classifier__n_estimators': 200}"
+Random Forest,0.6043356373378499,0.661888917327873,0.6885733157199472,0.8465286236297198,0.7594245128391914,262.3672761917114,"{'classifier__max_depth': 10, 'classifier__min_samples_split': 10, 'classifier__n_estimators': 200}"
+Bagging,0.6017888713666582,0.6426926030202201,0.6921137918617213,0.780349167681689,0.733587786259542,195.96171593666077,"{'classifier__max_samples': 1.0, 'classifier__n_estimators': 50}"
+Decision Tree,0.6016756899119772,0.6598413104683901,0.6895053475935828,0.8375964271213967,0.7563703024747938,11.017638683319092,"{'classifier__criterion': 'gini', 'classifier__max_depth': 5, 'classifier__min_samples_split': 2}"
