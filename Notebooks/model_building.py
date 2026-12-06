@@ -1,4 +1,5 @@
 
+
 import json
 import time
 import joblib
@@ -10,7 +11,11 @@ from pathlib import Path
 
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import (
+    GridSearchCV,
+    StratifiedKFold,
+    cross_val_predict
+)
 
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import (
@@ -24,16 +29,14 @@ from xgboost import XGBClassifier
 
 from sklearn.metrics import (
     accuracy_score,
-    precision_score,
-    recall_score,
+    precision_recall_fscore_support,
     f1_score,
     confusion_matrix,
     classification_report
 )
 
-
 # --------------------------------------------------
-# 1. Define paths and configuration
+# 1. Paths and configuration
 # --------------------------------------------------
 
 DATA_DIR = Path("Data/Raw")
@@ -42,21 +45,28 @@ MODEL_DIR = Path("Models")
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
 RANDOM_STATE = 42
+SCORING = "f1_macro"
 
-# MLflow experiment configuration
+# MLflow configuration
 mlflow.set_tracking_uri("file:./mlruns")
-mlflow.set_experiment("Predictive Maintenance - Model Comparison")
-
+mlflow.set_experiment(
+    "Predictive Maintenance - Model Comparison"
+)
 
 # --------------------------------------------------
-# 2. Load training and testing datasets
+# 2. Load datasets
 # --------------------------------------------------
 
 X_train = pd.read_csv(DATA_DIR / "X_train.csv")
 X_test = pd.read_csv(DATA_DIR / "X_test.csv")
 
-y_train = pd.read_csv(DATA_DIR / "y_train.csv").squeeze("columns")
-y_test = pd.read_csv(DATA_DIR / "y_test.csv").squeeze("columns")
+y_train = pd.read_csv(
+    DATA_DIR / "y_train.csv"
+).squeeze("columns")
+
+y_test = pd.read_csv(
+    DATA_DIR / "y_test.csv"
+).squeeze("columns")
 
 print("Training features:", X_train.shape)
 print("Testing features:", X_test.shape)
@@ -64,9 +74,8 @@ print("Testing features:", X_test.shape)
 print("\nTraining target distribution:")
 print(y_train.value_counts())
 
-
 # --------------------------------------------------
-# 3. Define cross-validation strategy
+# 3. Cross-validation configuration
 # --------------------------------------------------
 
 cv = StratifiedKFold(
@@ -74,9 +83,6 @@ cv = StratifiedKFold(
     shuffle=True,
     random_state=RANDOM_STATE
 )
-
-SCORING = "f1_macro"
-
 
 # --------------------------------------------------
 # 4. Define six classification algorithms
@@ -122,18 +128,29 @@ models = {
     },
 
     "AdaBoost": {
-    "estimator": AdaBoostClassifier(
-        estimator=DecisionTreeClassifier(
+        "estimator": AdaBoostClassifier(
+            estimator=DecisionTreeClassifier(
+                random_state=RANDOM_STATE
+            ),
             random_state=RANDOM_STATE
         ),
-        random_state=RANDOM_STATE
-    ),
-    "parameters": {
-        "classifier__n_estimators": [50, 100, 200],
-        "classifier__learning_rate": [0.05, 0.1, 0.5],
-        "classifier__estimator__max_depth": [1, 2, 3]
-    }
-},
+        "parameters": {
+            "classifier__n_estimators": [50, 100, 200],
+            "classifier__learning_rate": [0.05, 0.1, 0.5],
+            "classifier__estimator__max_depth": [1, 2, 3]
+        }
+    },
+
+    "Gradient Boosting": {
+        "estimator": GradientBoostingClassifier(
+            random_state=RANDOM_STATE
+        ),
+        "parameters": {
+            "classifier__n_estimators": [100, 200],
+            "classifier__learning_rate": [0.05, 0.1],
+            "classifier__max_depth": [2, 3]
+        }
+    },
 
     "XGBoost": {
         "estimator": XGBClassifier(
@@ -149,12 +166,12 @@ models = {
     }
 }
 
-
 # --------------------------------------------------
 # 5. Train and tune all six models
 # --------------------------------------------------
 
 results = []
+
 best_model = None
 best_model_name = None
 best_cv_score = -1
@@ -177,7 +194,7 @@ for model_name, config in models.items():
         scoring=SCORING,
         cv=cv,
         refit=True,
-        n_jobs=1,
+        n_jobs=-1,
         verbose=1
     )
 
@@ -187,43 +204,12 @@ for model_name, config in models.items():
 
     training_time = time.time() - start_time
 
-    # Best fitted pipeline for this algorithm
     tuned_model = grid_search.best_estimator_
 
-    # Test-set predictions
-    y_pred = tuned_model.predict(X_test)
-
-    # Evaluation metrics
-    accuracy = accuracy_score(y_test, y_pred)
-
-    precision = precision_score(
-        y_test, y_pred, pos_label=1, zero_division=0
-    )
-
-    recall = recall_score(
-        y_test, y_pred, pos_label=1, zero_division=0
-    )
-
-    f1 = f1_score(
-        y_test, y_pred, pos_label=1, zero_division=0
-    )
-
     print("\nBest parameters:", grid_search.best_params_)
-    print("Best CV F1-score:", grid_search.best_score_)
+    print("Best CV macro F1:", grid_search.best_score_)
 
-    print("\nTest-set performance:")
-    print("Accuracy:", accuracy)
-    print("Precision:", precision)
-    print("Recall:", recall)
-    print("F1-score:", f1)
-
-    print("\nClassification report:")
-    print(classification_report(y_test, y_pred, zero_division=0))
-
-    print("Confusion matrix:")
-    print(confusion_matrix(y_test, y_pred))
-
-    # Log experiment to MLflow
+    # Record candidate model experiment in MLflow
     with mlflow.start_run(run_name=model_name):
 
         mlflow.log_param("algorithm", model_name)
@@ -236,40 +222,29 @@ for model_name, config in models.items():
         })
 
         mlflow.log_metric(
-            "best_cv_f1_score", grid_search.best_score_
+            "best_cv_macro_f1",
+            grid_search.best_score_
         )
 
-        mlflow.log_metric("test_accuracy", accuracy)
-        mlflow.log_metric("test_precision_class_1", precision)
-        mlflow.log_metric("test_recall_class_1", recall)
-        mlflow.log_metric("test_f1_class_1", f1)
-        mlflow.log_metric("training_time_seconds", training_time)
-
-        mlflow.sklearn.log_model(
-            tuned_model,
-            artifact_path="model"
+        mlflow.log_metric(
+            "training_time_seconds",
+            training_time
         )
 
-    # Store results
     results.append({
         "Algorithm": model_name,
-        "Best_CV_F1": grid_search.best_score_,
-        "Test_Accuracy": accuracy,
-        "Test_Precision": precision,
-        "Test_Recall": recall,
-        "Test_F1": f1,
+        "Best_CV_Macro_F1": grid_search.best_score_,
         "Training_Time_Seconds": training_time,
         "Best_Parameters": str(grid_search.best_params_)
     })
 
-    # Select best model using CV F1-score
+    # Select best model using CV score only
     if grid_search.best_score_ > best_cv_score:
 
         best_cv_score = grid_search.best_score_
         best_model = tuned_model
         best_model_name = model_name
         best_parameters = grid_search.best_params_
-
 
 # --------------------------------------------------
 # 6. Save model comparison results
@@ -278,7 +253,7 @@ for model_name, config in models.items():
 results_df = pd.DataFrame(results)
 
 results_df = results_df.sort_values(
-    by="Best_CV_F1",
+    by="Best_CV_Macro_F1",
     ascending=False
 )
 
@@ -287,9 +262,139 @@ results_df.to_csv(
     index=False
 )
 
+# --------------------------------------------------
+# 7. Select classification threshold using
+#    training-set out-of-fold probabilities
+# --------------------------------------------------
+
+print("\nGenerating training OOF probabilities...")
+
+oof_probabilities = cross_val_predict(
+    best_model,
+    X_train,
+    y_train,
+    cv=cv,
+    method="predict_proba",
+    n_jobs=-1
+)[:, 1]
+
+threshold_results = []
+
+thresholds = [
+    round(x, 2)
+    for x in [
+        0.30, 0.35, 0.40, 0.45, 0.50,
+        0.55, 0.60, 0.65, 0.70
+    ]
+]
+
+for threshold in thresholds:
+
+    oof_predictions = (
+        oof_probabilities >= threshold
+    ).astype(int)
+
+    macro_f1 = f1_score(
+        y_train,
+        oof_predictions,
+        average="macro"
+    )
+
+    threshold_results.append({
+        "Threshold": threshold,
+        "Training_OOF_Macro_F1": macro_f1
+    })
+
+threshold_df = pd.DataFrame(threshold_results)
+
+threshold_df.to_csv(
+    MODEL_DIR / "threshold_results.csv",
+    index=False
+)
+
+best_threshold_row = threshold_df.loc[
+    threshold_df["Training_OOF_Macro_F1"].idxmax()
+]
+
+best_threshold = float(
+    best_threshold_row["Threshold"]
+)
+
+best_threshold_score = float(
+    best_threshold_row["Training_OOF_Macro_F1"]
+)
+
+print("\nThreshold comparison:")
+print(threshold_df.to_string(index=False))
+
+print("\nSelected threshold:", best_threshold)
+print("Training OOF macro F1:", best_threshold_score)
 
 # --------------------------------------------------
-# 7. Save the best fitted pipeline
+# 8. Final evaluation on untouched test data
+# --------------------------------------------------
+
+test_probabilities = best_model.predict_proba(
+    X_test
+)[:, 1]
+
+y_pred = (
+    test_probabilities >= best_threshold
+).astype(int)
+
+test_accuracy = accuracy_score(y_test, y_pred)
+
+test_macro_f1 = f1_score(
+    y_test,
+    y_pred,
+    average="macro"
+)
+
+precision, recall, f1, support = (
+    precision_recall_fscore_support(
+        y_test,
+        y_pred,
+        labels=[0, 1],
+        zero_division=0
+    )
+)
+
+cm = confusion_matrix(
+    y_test,
+    y_pred,
+    labels=[0, 1]
+)
+
+report = classification_report(
+    y_test,
+    y_pred,
+    output_dict=True,
+    zero_division=0
+)
+
+print("\n" + "=" * 60)
+print("FINAL TEST SET EVALUATION")
+print("=" * 60)
+
+print("Selected algorithm:", best_model_name)
+print("Selected threshold:", best_threshold)
+print("Test accuracy:", test_accuracy)
+print("Test macro F1:", test_macro_f1)
+
+print("\nConfusion matrix:")
+print(cm)
+
+print("\nClassification report:")
+print(
+    classification_report(
+        y_test,
+        y_pred,
+        zero_division=0
+    )
+)
+
+# --------------------------------------------------
+# 9. Save final model and evaluation results
 # --------------------------------------------------
 
 joblib.dump(
@@ -297,51 +402,132 @@ joblib.dump(
     MODEL_DIR / "best_model.pkl"
 )
 
+final_parameters = {
+    "best_algorithm": best_model_name,
+    "best_cv_macro_f1": float(best_cv_score),
+    "best_parameters": best_parameters,
+    "classification_threshold": best_threshold,
+    "threshold_selection_method": (
+        "Training set 5-fold out-of-fold predictions; "
+        "highest macro F1"
+    ),
+    "training_oof_macro_f1": best_threshold_score,
+    "test_accuracy": float(test_accuracy),
+    "test_macro_f1": float(test_macro_f1)
+}
+
 with open(
     MODEL_DIR / "best_model_parameters.json",
     "w"
 ) as file:
 
     json.dump(
-        {
-            "best_algorithm": best_model_name,
-            "best_cv_f1_score": float(best_cv_score),
-            "best_parameters": best_parameters
-        },
+        final_parameters,
         file,
         indent=4,
         default=str
     )
 
+final_metrics = {
+    "accuracy": float(test_accuracy),
+    "macro_f1": float(test_macro_f1),
+    "class_0": {
+        "precision": float(precision[0]),
+        "recall": float(recall[0]),
+        "f1_score": float(f1[0]),
+        "support": int(support[0])
+    },
+    "class_1": {
+        "precision": float(precision[1]),
+        "recall": float(recall[1]),
+        "f1_score": float(f1[1]),
+        "support": int(support[1])
+    },
+    "confusion_matrix": cm.tolist(),
+    "classification_report": report
+}
+
+with open(
+    MODEL_DIR / "final_test_metrics.json",
+    "w"
+) as file:
+
+    json.dump(
+        final_metrics,
+        file,
+        indent=4
+    )
 
 # --------------------------------------------------
-# 8. Display final comparison
+# 10. Log final selected model in MLflow
+# --------------------------------------------------
+
+with mlflow.start_run(
+    run_name="Final Selected Model"
+):
+
+    mlflow.log_param("best_algorithm", best_model_name)
+    mlflow.log_param("classification_threshold", best_threshold)
+    mlflow.log_param("threshold_selection_method", "Training OOF macro F1")
+    mlflow.log_param("scoring_metric", SCORING)
+
+    mlflow.log_metric("best_cv_macro_f1", best_cv_score)
+    mlflow.log_metric("training_oof_macro_f1", best_threshold_score)
+
+    mlflow.log_metric("test_accuracy", test_accuracy)
+    mlflow.log_metric("test_macro_f1", test_macro_f1)
+
+    for class_index in [0, 1]:
+
+        mlflow.log_metric(
+            f"test_precision_class_{class_index}",
+            precision[class_index]
+        )
+
+        mlflow.log_metric(
+            f"test_recall_class_{class_index}",
+            recall[class_index]
+        )
+
+        mlflow.log_metric(
+            f"test_f1_class_{class_index}",
+            f1[class_index]
+        )
+
+    mlflow.log_dict(
+        final_parameters,
+        "best_model_parameters.json"
+    )
+
+    mlflow.log_dict(
+        final_metrics,
+        "final_test_metrics.json"
+    )
+
+    mlflow.sklearn.log_model(
+        best_model,
+        artifact_path="model"
+    )
+
+# --------------------------------------------------
+# 11. Display final results
 # --------------------------------------------------
 
 print("\n" + "=" * 60)
 print("MODEL COMPARISON")
 print("=" * 60)
 
-print(
-    results_df[
-        [
-            "Algorithm",
-            "Best_CV_F1",
-            "Test_Accuracy",
-            "Test_Precision",
-            "Test_Recall",
-            "Test_F1"
-        ]
-    ].to_string(index=False)
-)
+print(results_df.to_string(index=False))
 
 print("\nBest algorithm:", best_model_name)
-print("Best CV F1-score:", best_cv_score)
-print("Best parameters:", best_parameters)
+print("Best CV macro F1:", best_cv_score)
+print("Selected threshold:", best_threshold)
+print("Final test macro F1:", test_macro_f1)
 
 print("\nSaved model files:")
 
 for file in sorted(MODEL_DIR.iterdir()):
     print(file)
 
-print("\nModel building and experiment tracking completed!")
+print("\nModel building and MLflow tracking completed!")
+

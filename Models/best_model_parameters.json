@@ -1,11 +1,14 @@
 {
     "best_algorithm": "XGBoost",
-    "best_cv_f1_score": 0.6146398652926863,
+    "best_cv_macro_f1": 0.6146398652926863,
     "best_parameters": {
         "classifier__learning_rate": 0.1,
         "classifier__max_depth": 3,
         "classifier__n_estimators": 200
     },
     "classification_threshold": 0.6,
-    "threshold_selection_method": "Training set 5-fold out-of-fold predictions; highest macro F1"
+    "threshold_selection_method": "Training set 5-fold out-of-fold predictions; highest macro F1",
+    "training_oof_macro_f1": 0.6337370919055794,
+    "test_accuracy": 0.6544663424622472,
+    "test_macro_f1": 0.6380939925709245
 }
