@@ -13,7 +13,7 @@ OUTPUT_DIR = Path("Data/Processed")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# 2. Load dataset
+# 2. Load dataset & clip coolant temp @ 96
 df = pd.read_csv(DATA_PATH)
 
 print("Dataset shape:", df.shape)
@@ -78,6 +78,7 @@ joblib.dump(scaler, OUTPUT_DIR / "scaler.pkl")
 print("\nData preparation completed successfully!")
 print("Training features:", X_train_scaled.shape)
 print("Testing features:", X_test_scaled.shape)
+print("Train data ", X_train_scaled.head())
 
 print("\nGenerated files:")
 for file in sorted(OUTPUT_DIR.iterdir()):
