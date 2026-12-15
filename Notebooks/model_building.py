@@ -209,57 +209,60 @@ for model_name, config in models.items():
     print("\nBest parameters:", grid_search.best_params_)
     print("Best CV macro F1:", grid_search.best_score_)
 
-    
-# Record parent and candidate child runs in MLflow
-with mlflow.start_run(run_name=model_name) as parent_run:
 
-    mlflow.log_param("algorithm", model_name)
-    mlflow.log_param("scoring_metric", SCORING)
-    mlflow.log_param("cross_validation_folds", 5)
+    # Record parent and candidate child runs in MLflow
+    with mlflow.start_run(run_name=model_name) as parent_run:
 
-    cv_results = grid_search.cv_results_
+        mlflow.log_param("algorithm", model_name)
+        mlflow.log_param("scoring_metric", SCORING)
+        mlflow.log_param("cross_validation_folds", 5)
 
-    for candidate_index, params in enumerate(
-        cv_results["params"]
-    ):
+        cv_results = grid_search.cv_results_
 
-        with mlflow.start_run(
-            run_name=f"Candidate_{candidate_index + 1:03d}",
-            nested=True
+        # Log every hyperparameter combination as a nested run
+        for candidate_index, params in enumerate(
+            cv_results["params"]
         ):
 
-            mlflow.log_param("algorithm", model_name)
+            with mlflow.start_run(
+                run_name=f"Candidate_{candidate_index + 1:03d}",
+                nested=True
+            ):
 
-            mlflow.log_params({
-                key: str(value)
-                for key, value in params.items()
-            })
+                mlflow.log_param("algorithm", model_name)
 
-            mlflow.log_metric(
-                "mean_cv_f1_macro",
-                float(cv_results["mean_test_score"][candidate_index])
-            )
+                mlflow.log_params({
+                    key: str(value)
+                    for key, value in params.items()
+                })
 
-            mlflow.log_metric(
-                "parameter_rank",
-                int(cv_results["rank_test_score"][candidate_index])
-            )
+                mlflow.log_metric(
+                    "mean_cv_f1_macro",
+                    float(cv_results["mean_test_score"][candidate_index])
+                )
 
-    # Log best model information in parent run
-    mlflow.log_params({
-        key: str(value)
-        for key, value in grid_search.best_params_.items()
-    })
+                mlflow.log_metric(
+                    "parameter_rank",
+                    int(cv_results["rank_test_score"][candidate_index])
+                )
 
-    mlflow.log_metric(
-        "best_cv_macro_f1",
-        float(grid_search.best_score_)
-    )
+        # Log best model information in parent run
+        mlflow.log_params({
+            key: str(value)
+            for key, value in grid_search.best_params_.items()
+        })
 
-    mlflow.log_metric(
-        "training_time_seconds",
-        training_time
-    )
+        mlflow.log_metric(
+            "best_cv_macro_f1",
+            float(grid_search.best_score_)
+        )
+
+        mlflow.log_metric(
+            "training_time_seconds",
+            training_time
+        )
+
+
 
 
     results.append({
@@ -535,10 +538,10 @@ with mlflow.start_run(
         "final_test_metrics.json"
     )
 
-   mlflow.sklearn.log_model(
-    sk_model=best_model,
-    name="model"
-)
+    mlflow.sklearn.log_model(
+        sk_model=best_model,
+        name="model"
+    )
 
 # --------------------------------------------------
 # 11. Display final results
