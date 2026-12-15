@@ -1,0 +1,7 @@
+algorithm,run_id,status,best_cv_macro_f1,training_time_seconds,test_accuracy,test_macro_f1,test_precision_class_0,test_recall_class_0,test_f1_class_0,test_precision_class_1,test_recall_class_1,test_f1_class_1
+XGBoost,935d6ed924544eecb4b5e19b5ce38f90,FINISHED,0.6146398652926863,8.69994068145752,,,,,,,,
+AdaBoost,ffde572858b44b2b941158962293c194,FINISHED,0.6143629463097178,450.2779760360718,,,,,,,,
+Gradient Boosting,0a6e42f341174444baaf7399b5fdd2de,FINISHED,0.6115354712624499,201.53386640548706,,,,,,,,
+Random Forest,e8692eefca5c46d68cb30dc895cd7dc6,FINISHED,0.6043356373378499,205.0218002796173,,,,,,,,
+Bagging,68081428abd747868e91534fd17dd5b5,FINISHED,0.6017888713666582,144.10508131980896,,,,,,,,
+Decision Tree,5ca3a59d900b4c15975024f555fa3116,FINISHED,0.6016756899119772,9.194694519042969,,,,,,,,
