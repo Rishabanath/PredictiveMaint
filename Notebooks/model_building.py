@@ -1,6 +1,5 @@
 
 
-import json
 import time
 import joblib
 import mlflow
@@ -18,6 +17,7 @@ from sklearn.model_selection import (
 )
 
 from sklearn.tree import DecisionTreeClassifier
+import json
 from sklearn.ensemble import (
     BaggingClassifier,
     RandomForestClassifier,
@@ -528,9 +528,12 @@ with mlflow.start_run(
             f1[class_index]
         )
 
-    mlflow.log_dict(
-        final_parameters,
-        "best_model_parameters.json"
+    input_example = X_train.head(5)
+
+    mlflow.sklearn.log_model(
+        sk_model=best_model,
+        name="model",
+        input_example=input_example
     )
 
     mlflow.log_dict(
@@ -538,11 +541,7 @@ with mlflow.start_run(
         "final_test_metrics.json"
     )
 
-    mlflow.sklearn.log_model(
-        sk_model=best_model,
-        name="model"
-    )
-
+   
 # --------------------------------------------------
 # 11. Display final results
 # --------------------------------------------------
