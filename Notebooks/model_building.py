@@ -528,12 +528,16 @@ with mlflow.start_run(
             f1[class_index]
         )
 
-    input_example = X_train.head(5)
+    input_example = X_train.head(5).astype("float64")
 
     mlflow.sklearn.log_model(
         sk_model=best_model,
         name="model",
-        input_example=input_example
+        input_example=input_example,
+        skops_trusted_types=[
+          "xgboost.core.Booster",
+          "xgboost.sklearn.XGBClassifier"
+        ]
     )
 
     mlflow.log_dict(
