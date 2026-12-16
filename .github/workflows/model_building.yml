@@ -87,6 +87,6 @@ jobs:
             Models/threshold_results.csv
             Models/final_test_metrics.json
             Models/classification_report.txt
-            Models/scaler.pkl
+            Data/Processed/scaler.pkl
           if-no-files-found: error
           retention-days: 30
