@@ -424,8 +424,14 @@ print(
     classification_report(
         y_test,
         y_pred,
+        output_dict=True,
         zero_division=0
     )
+    with open(
+    MODEL_DIR / "classification_report.txt",
+    "w"
+) as file:
+    file.write(report_text)
 )
 
 # --------------------------------------------------
