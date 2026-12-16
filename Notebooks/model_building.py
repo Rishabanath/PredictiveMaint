@@ -420,19 +420,19 @@ print("\nConfusion matrix:")
 print(cm)
 
 print("\nClassification report:")
-print(
-    classification_report(
-        y_test,
-        y_pred,
-        output_dict=True,
-        zero_division=0
-    )
-    with open(
+report_text = classification_report(
+    y_test,
+    y_pred,
+    zero_division=0
+)
+
+print(report_text)
+
+with open(
     MODEL_DIR / "classification_report.txt",
     "w"
 ) as file:
     file.write(report_text)
-)
 
 # --------------------------------------------------
 # 9. Save final model and evaluation results
