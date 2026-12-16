@@ -69,8 +69,8 @@ y_test = pd.read_csv(
     DATA_DIR / "y_test.csv"
 ).squeeze("columns")
 
-print("Training features:", X_train_scaled.shape)
-print("Testing features:", X_test_scaled.shape)
+print("Training features:", X_train.shape)
+print("Testing features:", X_test.shape)
 
 print("\nTraining target distribution:")
 print(y_train.value_counts())
