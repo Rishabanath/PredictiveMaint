@@ -9,7 +9,7 @@ import pandas as pd
 from pathlib import Path
 
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+
 from sklearn.model_selection import (
     GridSearchCV,
     StratifiedKFold,
@@ -37,9 +37,10 @@ from sklearn.metrics import (
 
 # --------------------------------------------------
 # 1. Paths and configuration
-# --------------------------------------------------
+# -------------------------------------------------
+-
 
-DATA_DIR = Path("Data/Raw")
+DATA_DIR = Path("Data/Processed")
 MODEL_DIR = Path("Models")
 
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
@@ -57,8 +58,8 @@ mlflow.set_experiment(
 # 2. Load datasets
 # --------------------------------------------------
 
-X_train = pd.read_csv(DATA_DIR / "X_train.csv")
-X_test = pd.read_csv(DATA_DIR / "X_test.csv")
+X_train = pd.read_csv(DATA_DIR / "X_train_scaled.csv")
+X_test = pd.read_csv(DATA_DIR / "X_test_scaled.csv")
 
 y_train = pd.read_csv(
     DATA_DIR / "y_train.csv"
@@ -68,8 +69,8 @@ y_test = pd.read_csv(
     DATA_DIR / "y_test.csv"
 ).squeeze("columns")
 
-print("Training features:", X_train.shape)
-print("Testing features:", X_test.shape)
+print("Training features:", X_train_scaled.shape)
+print("Testing features:", X_test_scaled.shape)
 
 print("\nTraining target distribution:")
 print(y_train.value_counts())
@@ -184,7 +185,7 @@ for model_name, config in models.items():
     print("=" * 60)
 
     pipeline = Pipeline([
-        ("scaler", StandardScaler()),
+        
         ("classifier", config["estimator"])
     ])
 
