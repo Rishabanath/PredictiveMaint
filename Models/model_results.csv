@@ -1,7 +1,7 @@
-Algorithm,Best_CV_F1,Test_Accuracy,Test_Precision,Test_Recall,Test_F1,Test_Macro_F1,Training_Time_Seconds,Candidate_Configurations,MLflow_Run_ID,Best_Parameters
-XGBoost,0.6146398652926863,0.6657281801894036,0.6964346349745331,0.8327243199350386,0.7585059171597633,0.6078481372997486,12.803871393203735,8,1dd39162945f4ed2a91c1970b3c79e56,"{'classifier__learning_rate': 0.1, 'classifier__max_depth': 3, 'classifier__n_estimators': 200}"
-AdaBoost,0.6143629463097178,0.6524187356027643,0.6867184859749915,0.8250101502233049,0.749538915529325,0.5909065815104819,616.6027045249939,27,74715e0ed44f4b9fa4fe4dc01ca72ae1,"{'classifier__estimator__max_depth': 3, 'classifier__learning_rate': 0.5, 'classifier__n_estimators': 200}"
-Gradient Boosting,0.6114387761780099,0.6662400819042744,0.6954468802698145,0.8371904181892001,0.7597641857037583,0.606621405509046,395.85904145240784,8,9da80cc76cec4171a816e1931bccadae,"{'classifier__learning_rate': 0.1, 'classifier__max_depth': 3, 'classifier__n_estimators': 200}"
-Random Forest,0.6043358682635803,0.661888917327873,0.6885733157199472,0.8465286236297198,0.7594245128391914,0.5953816494458548,275.6415762901306,8,fc368758db6f4443933291dec75ae68e,"{'classifier__max_depth': 10, 'classifier__min_samples_split': 10, 'classifier__n_estimators': 200}"
-Decision Tree,0.6018679242154121,0.6598413104683901,0.6895053475935828,0.8375964271213967,0.7563703024747938,0.596497995663001,10.525404930114746,12,e0034f488ee84d7992bffb1d6c8c5121,"{'classifier__criterion': 'gini', 'classifier__max_depth': 5, 'classifier__min_samples_split': 2}"
-Bagging,0.6017068877142631,0.6426926030202201,0.6921137918617213,0.780349167681689,0.733587786259542,0.5956206219564999,200.07843041419983,4,05ebfb3afbaf4248892bf82c19d846b5,"{'classifier__max_samples': 1.0, 'classifier__n_estimators': 50}"
+Algorithm,Best_CV_Macro_F1,Training_Time_Seconds,Best_Parameters
+XGBoost,0.6146398652926863,5.442063331604004,"{'classifier__learning_rate': 0.1, 'classifier__max_depth': 3, 'classifier__n_estimators': 200}"
+AdaBoost,0.6143629463097178,298.1113557815552,"{'classifier__estimator__max_depth': 3, 'classifier__learning_rate': 0.5, 'classifier__n_estimators': 200}"
+Gradient Boosting,0.6114387761780099,123.51321172714233,"{'classifier__learning_rate': 0.1, 'classifier__max_depth': 3, 'classifier__n_estimators': 200}"
+Random Forest,0.6043358682635803,126.22202944755554,"{'classifier__max_depth': 10, 'classifier__min_samples_split': 10, 'classifier__n_estimators': 200}"
+Decision Tree,0.6018679242154121,6.399916887283325,"{'classifier__criterion': 'gini', 'classifier__max_depth': 5, 'classifier__min_samples_split': 2}"
+Bagging,0.6017068877142631,95.03352355957031,"{'classifier__max_samples': 1.0, 'classifier__n_estimators': 50}"
